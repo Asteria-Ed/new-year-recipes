@@ -1,0 +1,549 @@
+#Calculation 
+import os
+
+# Создаём директорию если её нет
+os.makedirs('/mnt/data', exist_ok=True)
+
+# Создаём HTML файл с полным функционалом
+html_content = '''<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>🎄 Новогодние Блюда 🎄</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #1e3c72 0%, #2a5298 50%, #7e22ce 100%);
+            min-height: 100vh;
+            position: relative;
+            overflow-x: hidden;
+        }
+
+        /* Снежинки */
+        .snowflake {
+            position: fixed;
+            top: -10px;
+            color: white;
+            font-size: 1.5em;
+            animation: fall linear infinite;
+            z-index: 1;
+            pointer-events: none;
+            opacity: 0.8;
+        }
+
+        @keyframes fall {
+            to {
+                transform: translateY(100vh) rotate(360deg);
+            }
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 20px;
+            position: relative;
+            z-index: 2;
+        }
+
+        h1 {
+            text-align: center;
+            color: white;
+            font-size: 2.5em;
+            margin-bottom: 30px;
+            text-shadow: 0 0 20px rgba(255, 255, 255, 0.5);
+            animation: glow 2s ease-in-out infinite alternate;
+        }
+
+        @keyframes glow {
+            from { text-shadow: 0 0 20px rgba(255, 255, 255, 0.5); }
+            to { text-shadow: 0 0 30px rgba(255, 255, 255, 0.8), 0 0 40px rgba(255, 215, 0, 0.6); }
+        }
+
+        .dishes-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+            gap: 25px;
+            padding: 20px 0;
+        }
+
+        .dish-card {
+            background: rgba(255, 255, 255, 0.95);
+            border-radius: 20px;
+            overflow: hidden;
+            cursor: pointer;
+            transition: all 0.4s cubic-bezier(0.68, -0.55, 0.265, 1.55);
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.3);
+            position: relative;
+        }
+
+        .dish-card:hover {
+            transform: translateY(-10px) scale(1.02);
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.4);
+        }
+
+        .dish-image {
+            width: 100%;
+            height: 220px;
+            object-fit: cover;
+            transition: transform 0.4s ease;
+        }
+
+        .dish-card:hover .dish-image {
+            transform: scale(1.1);
+        }
+
+        .dish-info {
+            padding: 20px;
+        }
+
+        .dish-title {
+            font-size: 1.4em;
+            color: #2c3e50;
+            margin-bottom: 10px;
+            font-weight: bold;
+        }
+
+        .dish-description {
+            color: #7f8c8d;
+            font-size: 0.95em;
+            line-height: 1.5;
+        }
+
+        /* Модальное окно рецепта */
+        .modal-overlay {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.8);
+            z-index: 1000;
+            overflow-y: auto;
+            animation: fadeIn 0.3s ease;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+
+        .modal-content {
+            background: white;
+            max-width: 900px;
+            margin: 50px auto;
+            border-radius: 25px;
+            overflow: hidden;
+            animation: slideUp 0.4s ease;
+            position: relative;
+        }
+
+        @keyframes slideUp {
+            from {
+                transform: translateY(100px);
+                opacity: 0;
+            }
+            to {
+                transform: translateY(0);
+                opacity: 1;
+            }
+        }
+
+        .close-btn {
+            position: absolute;
+            top: 20px;
+            right: 20px;
+            background: rgba(255, 255, 255, 0.9);
+            border: none;
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            font-size: 1.5em;
+            cursor: pointer;
+            z-index: 10;
+            transition: all 0.3s ease;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .close-btn:hover {
+            background: #e74c3c;
+            color: white;
+            transform: rotate(90deg);
+        }
+
+        .recipe-image {
+            width: 100%;
+            height: 400px;
+            object-fit: cover;
+        }
+
+        .recipe-details {
+            padding: 40px;
+        }
+
+        .recipe-title {
+            font-size: 2.2em;
+            color: #2c3e50;
+            margin-bottom: 20px;
+            text-align: center;
+        }
+
+        .ingredients-section {
+            margin-bottom: 30px;
+        }
+
+        .section-title {
+            font-size: 1.6em;
+            color: #e74c3c;
+            margin-bottom: 20px;
+            border-bottom: 3px solid #e74c3c;
+            padding-bottom: 10px;
+        }
+
+        .ingredient-item {
+            display: flex;
+            align-items: center;
+            margin-bottom: 15px;
+            padding: 12px;
+            background: #f8f9fa;
+            border-radius: 10px;
+            transition: all 0.3s ease;
+        }
+
+        .ingredient-item:hover {
+            background: #e8f4f8;
+            transform: translateX(5px);
+        }
+
+        .ingredient-icon {
+            width: 50px;
+            height: 50px;
+            border-radius: 50%;
+            object-fit: cover;
+            margin-right: 15px;
+            border: 2px solid #ddd;
+        }
+
+        .ingredient-text {
+            flex: 1;
+            font-size: 1.1em;
+            color: #2c3e50;
+        }
+
+        .instructions-section {
+            margin-top: 30px;
+        }
+
+        .instruction-step {
+            margin-bottom: 20px;
+            padding: 20px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border-radius: 15px;
+            position: relative;
+            padding-left: 60px;
+            transition: all 0.3s ease;
+        }
+
+        .instruction-step:hover {
+            transform: scale(1.02);
+            box-shadow: 0 10px 25px rgba(102, 126, 234, 0.4);
+        }
+
+        .step-number {
+            position: absolute;
+            left: 15px;
+            top: 50%;
+            transform: translateY(-50%);
+            background: white;
+            color: #667eea;
+            width: 35px;
+            height: 35px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: bold;
+            font-size: 1.2em;
+        }
+
+        .instruction-text {
+            font-size: 1.05em;
+            line-height: 1.6;
+        }
+
+        @media (max-width: 768px) {
+            h1 {
+                font-size: 1.8em;
+            }
+
+            .dishes-grid {
+                grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+                gap: 15px;
+            }
+
+            .dish-image {
+                height: 180px;
+            }
+
+            .recipe-image {
+                height: 250px;
+            }
+
+            .recipe-details {
+                padding: 20px;
+            }
+
+            .recipe-title {
+                font-size: 1.6em;
+            }
+
+            .modal-content {
+                margin: 20px;
+            }
+        }
+
+        @media (max-width: 480px) {
+            .dishes-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .dish-title {
+                font-size: 1.2em;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🎄 Новогодние Блюда 🎅</h1>
+        <div class="dishes-grid" id="dishesGrid"></div>
+    </div>
+
+    <div class="modal-overlay" id="modalOverlay">
+        <div class="modal-content">
+            <button class="close-btn" onclick="closeModal()">×</button>
+            <img class="recipe-image" id="recipeImage" src="" alt="">
+            <div class="recipe-details">
+                <h2 class="recipe-title" id="recipeTitle"></h2>
+                <div class="ingredients-section">
+                    <h3 class="section-title">🥘 Ингредиенты</h3>
+                    <div id="ingredientsList"></div>
+                </div>
+                <div class="instructions-section">
+                    <h3 class="section-title">👨‍🍳 Приготовление</h3>
+                    <div id="instructionsList"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Данные о блюдах
+        const dishes = [
+            {
+                id: 1,
+                title: "Оливье классический",
+                description: "Традиционный новогодний салат с овощами, мясом и майонезом",
+                image: "https://images.unsplash.com/photo-1546069901-ba9599a7e63c?w=800",
+                ingredients: [
+                    { name: "Картофель - 4 шт.", icon: "🥔" },
+                    { name: "Морковь - 2 шт.", icon: "🥕" },
+                    { name: "Яйца - 4 шт.", icon: "🥚" },
+                    { name: "Говядина отварная - 300г", icon: "🥩" },
+                    { name: "Огурцы маринованные - 3 шт.", icon: "🥒" },
+                    { name: "Горошек консервированный - 200г", icon: "🟢" },
+                    { name: "Майонез - 200г", icon: "🥣" },
+                    { name: "Соль, перец по вкусу", icon: "🧂" }
+                ],
+                instructions: [
+                    "Отварите картофель и морковь в кожуре до готовности. Остудите и очистите.",
+                    "Яйца сварите вкрутую (10 минут), остудите и очистите.",
+                    "Нарежьте все овощи, мясо и яйца мелкими кубиками одинакового размера.",
+                    "Добавьте горошек и нарезанные огурцы.",
+                    "Заправьте майонезом, посолите и поперчите по вкусу.",
+                    "Тщательно перемешайте и охладите в холодильнике минимум 2 часа перед подачей."
+                ]
+            },
+            {
+                id: 2,
+                title: "Сельдь под шубой",
+                description: "Слоёный салат с сельдью и овощами под майонезной шапкой",
+                image: "https://images.unsplash.com/photo-1512621776951-a57141f2eefd?w=800",
+                ingredients: [
+                    { name: "Сельдь слабосолёная - 2 шт.", icon: "🐟" },
+                    { name: "Картофель - 3 шт.", icon: "🥔" },
+                    { name: "Морковь - 2 шт.", icon: "🥕" },
+                    { name: "Свёкла - 2 шт.", icon: "🟣" },
+                    { name: "Лук репчатый - 1 шт.", icon: "🧅" },
+                    { name: "Яйца - 3 шт.", icon: "🥚" },
+                    { name: "Майонез - 250г", icon: "🥣" },
+                    { name: "Уксус для лука", icon: "🍶" }
+                ],
+                instructions: [
+                    "Отварите овощи и яйца, остудите и натрите на крупной тёрке отдельно.",
+                    "Сельдь очистите от костей и нарежьте мелкими кубиками.",
+                    "Лук мелко нарежьте и замаринуйте в уксусе на 10 минут.",
+                    "Выкладывайте слоями: картофель, сельдь, лук, морковь, яйца, свёкла.",
+                    "Каждый слой промазывайте майонезом.",
+                    "Верхний слой из свёклы также покройте майонезом. Украсьте по желанию."
+                ]
+            },
+            {
+                id: 3,
+                title: "Мимоза с лососем",
+                description: "Изысканный слоёный салат с красной рыбой и яйцами",
+                image: "https://images.unsplash.com/photo-1540189549336-e6e99c3679fe?w=800",
+                ingredients: [
+                    { name: "Лосось слабосолёный - 300г", icon: "🐟" },
+                    { name: "Картофель - 3 шт.", icon: "🥔" },
+                    { name: "Яйца - 5 шт.", icon: "🥚" },
+                    { name: "Морковь - 2 шт.", icon: "🥕" },
+                    { name: "Сыр твёрдый - 150г", icon: "🧀" },
+                    { name: "Майонез - 200г", icon: "🥣" },
+                    { name: "Зелень для украшения", icon: "🌿" }
+                ],
+                instructions: [
+                    "Отварите картофель и морковь, натрите на крупной тёрке.",
+                    "Яйца разделите на белки и желтки, натрите отдельно.",
+                    "Лосось нарежьте мелкими кусочками.",
+                    "Сыр натрите на мелкой тёрке.",
+                    "Выкладывайте слоями: картофель, лосось, белки, морковь, сыр.",
+                    "Каждый слой смазывайте майонезом. Верх украсьте желтками и зеленью."
+                ]
+            },
+            {
+                id: 4,
+                title: "Запечённая утка с яблоками",
+                description: "Ароматная утка, запечённая с кисло-сладкими яблоками",
+                image: "https://images.unsplash.com/photo-1544025162-d76694265947?w=800",
+                ingredients: [
+                    { name: "Утка целая - 2-2.5 кг", icon: "🦆" },
+                    { name: "Яблоки кислые - 4-5 шт.", icon: "🍎" },
+                    { name: "Мёд - 3 ст.л.", icon: "🍯" },
+                    { name: "Соевый соус - 100 мл", icon: "🥣" },
+                    { name: "Чеснок - 4 зубчика", icon: "🧄" },
+                    { name: "Имбирь свежий - 3 см", icon: "🫚" },
+                    { name: "Соль, перец, специи", icon: "🧂" }
+                ],
+                instructions: [
+                    "Утку промойте, обсушите. Натрите солью, перцем и специями внутри и снаружи.",
+                    "Смешайте мёд, соевый соус, измельчённый чеснок и имбирь.",
+                    "Яблоки разрежьте на четвертинки, удалите сердцевину.",
+                    "Нафаршируйте утку яблоками, зашейте или закрепите зубочистками.",
+                    "Полейте утку маринадом, оставив немного для смазывания.",
+                    "Запекайте при 180°C около 2.5-3 часов, периодически поливая маринадом."
+                ]
+            },
+            {
+                id: 5,
+                title: "Буженина свиная",
+                description: "Сочная запечённая свинина с чесноком и травами",
+                image: "https://images.unsplash.com/photo-1432139509613-5c4255a1d197?w=800",
+                ingredients: [
+                    { name: "Свинина (окорок) - 1.5 кг", icon: "🥩" },
+                    { name: "Чеснок - 8 зубчиков", icon: "🧄" },
+                    { name: "Горчица - 2 ст.л.", icon: "🟡" },
+                    { name: "Мёд - 1 ст.л.", icon: "🍯" },
+                    { name: "Розмарин сушёный - 1 ч.л.", icon: "🌿" },
+                    { name: "Тимьян - 1 ч.л.", icon: "🌿" },
+                    { name: "Соль, перец", icon: "🧂" },
+                    { name: "Масло растительное", icon: "🫒" }
+                ],
+                instructions: [
+                    "Сделайте глубокие надрезы в мясе, нашпигуйте чесноком.",
+                    "Смешайте горчицу, мёд, розмарин, тимьян, соль и перец.",
+                    "Натрите мясо marinадом со всех сторон.",
+                    "Оберните фольгой и оставьте мариноваться на ночь в холодильнике.",
+                    "Запекайте при 160°C 2.5 часа в фольге.",
+                    "Раскройте фольгу и запекайте ещё 30 минут до золотистой корочки."
+                ]
+            },
+            {
+                id: 6,
+                title: "Холодец куриный",
+                description: "Прозрачный холодец с курицей и овощами",
+                image: "https://images.unsplash.com/photo-1604908176997-125f25cc6f3d?w=800",
+                ingredients: [
+                    { name: "Курица (крылья, ножки) - 1.5 кг", icon: "🍗" },
+                    { name: "Морковь - 2 шт.", icon: "🥕" },
+                    { name: "Лук - 1 шт.", icon: "🧅" },
+                    { name: "Желатин - 30г", icon: "⚪" },
+                    { name: "Чеснок - 3 зубчика", icon: "🧄" },
+                    { name: "Лавровый лист - 2 шт.", icon: "🍃" },
+                    { name: "Перец горошком", icon: "⚫" },
+                    { name: "Соль по вкусу", icon: "🧂" }
+                ],
+                instructions: [
+                    "Залейте курицу холодной водой, доведите до кипения, снимите пену.",
+                    "Добавьте овощи, специи и варите на медленном огне 3-4 часа.",
+                    "Процедите бульон через марлю, мясо отделите от костей.",
+                    "Желатин замочите в холодном бульоне на 30 минут.",
+                    "Разложите мясо по формам, залейте бульоном с растворённым желатином.",
+                    "Уберите в холодильник на 6-8 часов до полного застывания."
+                ]
+            },
+            {
+                id: 7,
+                title: "Фаршированные грибы",
+                description: "Шампиньоны с сырно-чесночной начинкой",
+                image: "https://images.unsplash.com/photo-1504674900247-0877df9cc836?w=800",
+                ingredients: [
+                    { name: "Шампиньоны крупные - 12 шт.", icon: "🍄" },
+                    { name: "Сыр твёрдый - 150г", icon: "🧀" },
+                    { name: "Чеснок - 3 зубчика", icon: "🧄" },
+                    { name: "Сметана - 100г", icon: "🥛" },
+                    { name: "Зелень (укроп, петрушка)", icon: "🌿" },
+                    { name: "Соль, перец", icon: "🧂" },
+                    { name: "Масло сливочное - 30г", icon: "🧈" }
+                ],
+                instructions: [
+                    "Грибы промойте, аккуратно удалите ножки, оставив шляпки.",
+                    "Ножки грибов мелко нарежьте.",
+                    "Смешайте нарезанные ножки, тёртый сыр, измельчённый чеснок и сметану.",
+                    "Добавьте рубленую зелень, посолите и поперчите.",
+                    "Нафаршируйте шляпки грибов начинкой.",
+                    "Выложите на противень, сверху положите кусочек масла. Запекайте 20 минут при 180°C."
+                ]
+            },
+            {
+                id: 8,
+                title: "Канапе с красной икрой",
+                description: "Элегантные закуски с икрой и сливочным сыром",
+                image: "https://images.unsplash.com/photo-1541529086526-db283c563270?w=800",
+                ingredients: [
+                    { name: "Батон белый - 1 шт.", icon: "🍞" },
+                    { name: "Икра красная - 150г", icon: "🔴" },
+                    { name: "Сливочный сыр - 200г", icon: "🧀" },
+                    { name: "Огурец свежий - 2 шт.", icon: "🥒" },
+                    { name: "Лимон - 1 шт.", icon: "🍋" },
+                    { name: "Укроп для украшения", icon: "🌿" },
+                    { name: "Масло сливочное - 50г", icon: "🧈" }
+                ],
+                instructions: [
+                    "Батон нарежьте тонкими ломтиками, обжарьте в масле до золотистости.",
+                    "Огурец нарежьте тонкими кружочками.",
+                    "На каждый тост намажьте слой сливочного сыра.",
+                    "Сверху выложите кружок огурца.",
+                    "Аккуратно выложите чайную ложку икры.",
+                    "Украсьте веточкой укропа и подавайте сразу."
+                ]
+            },
+            {
+                id: 9,
+                title: "Рулет из лаваша с крабовыми палочками",
+                description: "Хрустящий рулет с нежной начинкой",
+                image: "https://images.unsplash.com/photo-1626200419199-391ae4be7a41?w=800",
+                ingredients: [
+                    { name: "Лаваш тонкий - 2 листа", icon: "🫓" },
+                    { name: "Крабовые палочки - 200г", icon: "🦀" },
+                    { name: "Сыр плавленый - 200г", i
